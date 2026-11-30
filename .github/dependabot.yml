@@ -16,6 +16,11 @@ updates:
       web:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # typescript-eslint 8.74 accepts TypeScript 4.8.4 to 6.0 only.
+      # Remove this rule when typescript-eslint accepts TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule: { interval: weekly, day: monday }
