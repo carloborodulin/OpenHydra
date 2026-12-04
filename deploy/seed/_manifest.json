@@ -15,31 +15,31 @@
       }
     },
     "arrests": {
-      "extracted_at": "2026-11-23T17:57:40Z",
+      "extracted_at": "2026-12-04T08:25:46Z",
       "file": "arrests.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 2640,
       "rows": 462000,
-      "run_id": "20261123T064001Z",
-      "sha256": "e39b8b6cb1428fb277b6215de4133d9039a269a62cf7d1086cdb5e1ead6b51ed",
+      "run_id": "20261204T065647Z",
+      "sha256": "22189fe930c386c90fc098cd42ef0893f6f1e537a6f38b737de9bbbcd0a378f7",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "hate_crime": {
-      "extracted_at": "2026-11-23T09:11:54Z",
+      "extracted_at": "2026-12-04T08:33:57Z",
       "file": "hate_crime.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 55,
       "rows": 15675,
-      "run_id": "20261123T064001Z",
-      "sha256": "ad2b74bd4642725eb6cc4a7e82b05218a734e707de1660dc75db45552ee2d9f6",
+      "run_id": "20261204T065647Z",
+      "sha256": "db5998befb9a0af940052b721d1b49427a9d8b9ce7c7346295fb4f395dab3838",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "lesdc": {
@@ -57,17 +57,17 @@
       }
     },
     "nibrs": {
-      "extracted_at": "2026-11-23T14:44:42Z",
+      "extracted_at": "2026-12-04T09:27:34Z",
       "file": "nibrs.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 636,
       "rows": 165360,
-      "run_id": "20261123T064001Z",
-      "sha256": "f3757c329a19bb0cc2e990b7e169f009790d817b1e15cd69905452b977cd7fac",
+      "run_id": "20261204T065647Z",
+      "sha256": "42efbb454922f4ef57fa8c74d0cf4d275a48f728eff3deaf342147d2041a97c3",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "nibrs_estimation": {
@@ -85,17 +85,17 @@
       }
     },
     "pe": {
-      "extracted_at": "2026-11-23T09:07:10Z",
+      "extracted_at": "2026-12-04T08:29:49Z",
       "file": "pe.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 55,
-      "rows": 2750,
-      "run_id": "20261123T064001Z",
-      "sha256": "bdd83162aa33b167c92b608c29d760ee3d8a8ecec99de58528d593b31ae718d0",
+      "rows": 3025,
+      "run_id": "20261204T065647Z",
+      "sha256": "a0c1a28a6ffde6aef0ef9cebc71cc4802285062b25d8d44337a064d23e9a18c3",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "property": {
@@ -113,31 +113,31 @@
       }
     },
     "shr": {
-      "extracted_at": "2026-11-23T09:16:37Z",
+      "extracted_at": "2026-12-04T08:38:04Z",
       "file": "shr.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 55,
       "rows": 7260,
-      "run_id": "20261123T064001Z",
-      "sha256": "ed8ebc082e9891248899205e0d6b7c1fc8b90d91d068b9a8427864a4887528fb",
+      "run_id": "20261204T065647Z",
+      "sha256": "2125695b1a6c9681b99fa1c937c6f44dc2824b45ee9764bddb9d5280a63dbc87",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "summarized": {
-      "extracted_at": "2026-11-23T07:27:14Z",
+      "extracted_at": "2026-12-04T07:37:58Z",
       "file": "summarized.parquet",
-      "merged": false,
+      "merged": true,
       "partitions": 540,
-      "rows": 259200,
-      "run_id": "20261123T064001Z",
-      "sha256": "9bf619b3c097d217d01d668b0ca49344669c45ddc7847556708bae95720cadb7",
+      "rows": 285120,
+      "run_id": "20261204T065647Z",
+      "sha256": "57d13caabe38e60ac8536d8a398a1a13a7763b2ce814c881ac00623d3102c955",
       "status": "ok",
       "window": {
         "from": "01-2015",
-        "to": "12-2024"
+        "to": "12-2025"
       }
     },
     "uof_participation": {
@@ -169,17 +169,17 @@
       }
     }
   },
-  "extracted_at_max": "2026-11-23T17:57:40Z",
+  "extracted_at_max": "2026-12-04T09:27:34Z",
   "extracted_at_min": "2026-06-10T00:00:00Z",
   "kind": "release",
-  "previous_release_id": "20261123T064001Z",
-  "promoted_at": "2026-11-23T17:59:10Z",
+  "previous_release_id": "20261204T065647Z",
+  "promoted_at": "2026-12-04T09:31:07Z",
   "reconstructed": false,
-  "release_id": "20261123T130946Z",
+  "release_id": "20261204T092741Z",
   "schema_version": 1,
   "source": "FBI Crime Data Explorer API (api.usa.gov/crime/fbi/cde)",
   "window": {
     "from": "01-2015",
-    "to": "12-2024"
+    "to": "12-2025"
   }
 }
