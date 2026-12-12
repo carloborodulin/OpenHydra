@@ -25,6 +25,13 @@ export const count = (name: string): Measure => ({
   axis: (v) => compact.format(v),
 });
 
+/** A share in percent, for example the share of reported incidents. */
+export const percent = (name: string): Measure => ({
+  name,
+  format: (v) => `${full.format(v)}%`,
+  axis: (v) => `${compact.format(v)}%`,
+});
+
 export const dollars = (name: string): Measure => ({
   name,
   format: (v) => (Math.abs(v) < 10 ? usdCents.format(v) : usd.format(v)),

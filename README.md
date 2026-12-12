@@ -92,7 +92,7 @@ The project uses Python 3.12 to 3.14 (CI tests all three), managed by `uv` as on
 | NIBRS | `/nibrs/{scope}/{code}` | Incident-based breakdowns for 72 offense codes. |
 | NIBRS estimation | `/nibrs-estimation/{national\|region/{region}}/{offense}` | National and regional estimates. |
 | LESDC | `/lesdc?chartType=...&year=...` | Law enforcement suicide data. |
-| Use of force | `/participation/national/uof/nationalByYear`, `/uof/questions/...` | Participation and question totals. |
+| Use of force | `/uof?year=YYYY&location=US` | National participation and four question groups. Two groups give a percent of the incidents, and two give only an FBI rank. |
 
 ### Live agency routes
 

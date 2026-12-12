@@ -1,7 +1,7 @@
 # Once a day, check the FBI CDE routes that the extract depends on, with two
-# API requests. The national UoF participation route returned 404 at the
-# 2026-11-22 audit; this check reports such a change before the monthly
-# refresh meets it. A failure opens an issue.
+# API requests. The FBI removed the national UoF participation route in
+# November 2026, and the extract now uses /uof. This check reports such a
+# change before the monthly refresh meets it. A failure opens an issue.
 name: fbi contract
 
 on:

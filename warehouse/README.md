@@ -77,5 +77,5 @@ uv run mypy
 | `nibrs` | level × area × offense × section_dimension × label | `level, area, offense, category, label, value` |
 | `lesdc` | year × chart_type × section × label (national) | `year, chart_type, section, label, value` |
 | `uof_participation` | year (national) | `year, participating_agencies, total_agencies, participation_percent` |
-| `uof_questions` | year × quest × item (national) | `year, category, label, value` |
+| `uof_questions` | year × quest × item (national). The value is a percent (`report`, `contact`) or an FBI rank (`force`, `means`). | `year, category, label, value` |
 | `nibrs_estimation` | level × area × offense × section_dimension × label (national+region) | `level, area, offense, category, label, value` |

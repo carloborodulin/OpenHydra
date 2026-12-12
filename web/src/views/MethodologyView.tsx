@@ -62,6 +62,7 @@ const TERMS: Term[] = [
     term: "Use-of-force participation",
     text: [
       "The FBI participation figure is the share of sworn officers that the participating agencies employ. The agency share is participating agencies ÷ all agencies. The two use different denominators, so they differ (2022: 75% and 55.9%). A dash means the FBI reports no value.",
+      "The FBI gives two kinds of value for the question groups. Report metrics and reason for contact are a share of the reported incidents. Type of force and means of resistance are FBI ranks, where 1 is the most frequent answer. The FBI gives no counts for these two groups.",
     ],
   },
   {

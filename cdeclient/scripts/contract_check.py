@@ -1,8 +1,12 @@
 """Check that the FBI CDE routes the extract depends on still answer as expected.
 
-Two requests: the national UoF participation route (it returned 404 at the
-2026-11-22 audit) and one national summarized series. Exit 1 on a change.
-Error messages never hold the API key.
+Two requests: the national Use-of-Force summary (/uof with location US) and one
+national summarized series. Exit 1 on a change. Error messages never hold the
+API key.
+
+The FBI removed the national UoF participation route in November 2026. A
+question group that changes its kind of value (percent or rank) fails the parse,
+so this check reports it too.
 
 Usage: uv run python scripts/contract_check.py
 """
@@ -11,18 +15,21 @@ from __future__ import annotations
 
 import sys
 
-from cdeclient import BULK, CdeClient, CdeError
+from cdeclient import BULK, UOF_QUESTION_GROUPS, CdeClient, CdeError
 
 
 def main() -> int:
     problems = []
     with CdeClient(policy=BULK) as client:
         try:
-            p = client.uof_participation_national(2022)
-            if p.data_year != 2022:
-                problems.append("UoF participation 2022: no record")
+            u = client.uof_summary(2022)
+            if u.participation is None or u.participation.participation_percent is None:
+                problems.append("UoF 2022: no national participation")
+            missing = sorted(set(UOF_QUESTION_GROUPS) - set(u.questions))
+            if missing:
+                problems.append(f"UoF 2022: no question group {', '.join(missing)}")
         except CdeError as exc:
-            problems.append(f"UoF participation 2022: {exc}")
+            problems.append(f"UoF 2022: {exc}")
         try:
             s = client.summarized_national("homicide", "01-2023", "12-2023")
             if not s.offenses.actuals:

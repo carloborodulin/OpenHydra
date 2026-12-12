@@ -50,7 +50,7 @@ The documented API is `/api/v1/...` (see `/docs`). The old paths without the ver
 | `GET /api/nibrs-estimation?level=&area=&offense=&category=` | NIBRS estimates. |
 | `GET /api/lesdc?chart_type=&year=&section=` | Law enforcement suicide data. |
 | `GET /api/uof/participation` | Use-of-force participation by year. |
-| `GET /api/uof/questions?year=&category=` | Use-of-force question totals. |
+| `GET /api/uof/questions?year=&category=` | Use-of-force question values: a percent (`report`, `contact`) or an FBI rank (`force`, `means`). |
 
 ## Live agency routes
 
