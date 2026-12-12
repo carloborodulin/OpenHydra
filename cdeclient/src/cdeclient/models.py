@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # series name -> period (MM-YYYY or YYYY) -> value
 TimeSeries = dict[str, dict[str, float | None]]
@@ -211,35 +211,123 @@ class LesdcResponse(BaseModel):
         return cls(sections=sections)
 
 
-class UofParticipation(BaseModel):
-    """One year's national Use-of-Force participation summary
-    (/participation/national/uof/nationalByYear). The API wraps it in a
-    single-element list — :meth:`from_payload` unwraps it."""
+# The four question groups of /uof: the FBI name -> (category, kind of value).
+# The categories are the quest keys of the former /uof/questions route, so the
+# stored data keeps its categories. A percent is a share of the reported
+# incidents. A rank orders the answers: 1 is the most frequent answer.
+UOF_QUESTION_GROUPS: dict[str, tuple[str, str]] = {
+    "Incident - Reason(s) for Report": ("report", "percent"),
+    "Incident - Reason for Initial Contact": ("contact", "percent"),
+    "Subject - Force Applied": ("force", "rank"),
+    "Subject - Method of Subject Resistance": ("means", "rank"),
+}
 
-    model_config = ConfigDict(extra="allow")
+
+class UofParticipation(BaseModel):
+    """One year of Use-of-Force participation.
+
+    /uof gives ``par_agencies``, ``total_agencies`` and ``percent_agencies``.
+    ``percent_agencies`` is the FBI participation figure: the share of sworn
+    officers that the participating agencies employ. It is not a share of
+    agencies (2022: 75%, while 10,447 of 18,514 agencies is 56.4%)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     data_year: int | None = None
-    participating_agencies: float | None = None
+    participating_agencies: float | None = Field(
+        default=None, validation_alias=AliasChoices("participating_agencies", "par_agencies")
+    )
     total_agencies: float | None = None
-    participation_percent: float | None = None
-
-    @classmethod
-    def from_payload(cls, payload: Any) -> UofParticipation:
-        record = payload[0] if isinstance(payload, list) and payload else (payload or {})
-        return cls.model_validate(record if isinstance(record, dict) else {})
+    participation_percent: float | None = Field(
+        default=None, validation_alias=AliasChoices("participation_percent", "percent_agencies")
+    )
 
 
 class UofQuestionItem(BaseModel):
-    """One Use-of-Force report item (/uof/questions/{grp}/{year}/{quarter}).
+    """One answer of a Use-of-Force question group.
 
-    ``quest`` groups items (report / contact / force / means); ``item`` is the
-    label and ``value`` the metric (sometimes a numeric string)."""
+    ``quest`` is the category (report / contact / force / means), ``item`` the
+    label of the answer and ``value`` a percent or a rank (see
+    ``UOF_QUESTION_GROUPS``)."""
 
     model_config = ConfigDict(extra="allow")
 
     quest: str | None = None
     item: str | None = None
     value: Any = None
+
+
+class UofValues(BaseModel):
+    """The values of one kind in a question group: answer label -> value."""
+
+    model_config = ConfigDict(extra="allow")
+
+    data: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("data", mode="before")
+    @classmethod
+    def _null_is_empty(cls, v: Any) -> Any:
+        return v if v is not None else {}
+
+
+class UofQuestionGroup(BaseModel):
+    """One question group of /uof. The FBI fills one kind of value; the others are null."""
+
+    model_config = ConfigDict(extra="allow")
+
+    rank: UofValues | None = None
+    counts: UofValues | None = None
+    percent: UofValues | None = None
+
+
+class UofSummary(BaseModel):
+    """One year of the Use-of-Force collection for one location (/uof).
+
+    ``location=US`` gives the national figures. A known question group must hold
+    its expected kind of value. If the FBI changes the kind, validation fails, so
+    the extract keeps its last good data and the contract check reports it."""
+
+    model_config = ConfigDict(extra="allow")
+
+    year: int | None = None
+    participation: UofParticipation | None = None
+    questions: dict[str, UofQuestionGroup] = Field(default_factory=dict)
+
+    @field_validator("questions", mode="before")
+    @classmethod
+    def _null_is_empty(cls, v: Any) -> Any:
+        return v if v is not None else {}
+
+    @model_validator(mode="after")
+    def _check_kinds(self) -> UofSummary:
+        for name, (_, kind) in UOF_QUESTION_GROUPS.items():
+            group = self.questions.get(name)
+            if group is not None and getattr(group, kind) is None:
+                raise ValueError(f"{name}: the FBI gives no {kind} values")
+        return self
+
+    @classmethod
+    def from_payload(cls, payload: Any, *, year: int) -> UofSummary:
+        """Parse a /uof payload. The API answers null for an unknown location."""
+        body = dict(payload) if isinstance(payload, dict) else {}
+        part = body.get("participation")
+        if isinstance(part, dict):
+            body["participation"] = {**part, "data_year": year}
+        return cls.model_validate({**body, "year": year})
+
+    def question_items(self) -> list[UofQuestionItem]:
+        """The answers of the known question groups, one item for each answer."""
+        items: list[UofQuestionItem] = []
+        for name, (quest, kind) in UOF_QUESTION_GROUPS.items():
+            group = self.questions.get(name)
+            values = getattr(group, kind) if group is not None else None
+            if values is None:
+                continue
+            items.extend(
+                UofQuestionItem(quest=quest, item=label, value=value)
+                for label, value in values.data.items()
+            )
+        return items
 
 
 _NIBRS_EST_BOUNDS = ("lower_bound", "upper_bound")

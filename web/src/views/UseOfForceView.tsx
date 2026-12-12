@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Empty } from "../components/Empty";
 import { Panel } from "../components/Panel";
+import { RankList } from "../components/RankList";
 import { StatTile } from "../components/StatTile";
 import { HBarChart } from "../components/charts/HBarChart";
-import { count } from "../lib/measures";
+import { percent } from "../lib/measures";
 import { participationFacts } from "../lib/participation";
 import { useUofParticipation, useUofQuestions } from "../lib/queries";
 import { hudBtn } from "../lib/ui";
@@ -12,13 +13,15 @@ import { hudBtn } from "../lib/ui";
 const UOF_METHOD_URL =
   "https://www.fbi.gov/how-we-can-help-you/more-fbi-services-and-information/ucr/use-of-force";
 
-// uof/questions `quest` groups → friendly panel labels.
-const QUESTS: { key: string; label: string }[] = [
-  { key: "report", label: "Report Metrics" },
-  { key: "force", label: "Type of Force" },
-  { key: "means", label: "Means of Resistance" },
-  { key: "contact", label: "Reason for Contact" },
+// The FBI question groups → panel labels. The FBI gives a percent of the
+// reported incidents for two groups, and only a rank for the other two.
+const QUESTS: { key: string; label: string; kind: "percent" | "rank" }[] = [
+  { key: "report", label: "Report Metrics", kind: "percent" },
+  { key: "force", label: "Type of Force", kind: "rank" },
+  { key: "means", label: "Means of Resistance", kind: "rank" },
+  { key: "contact", label: "Reason for Contact", kind: "percent" },
 ];
+const SHARE = percent("Share of incidents");
 
 export function UseOfForceView() {
   const participation = useUofParticipation();
@@ -73,10 +76,12 @@ export function UseOfForceView() {
           const data = (questions.data ?? []).filter((r) => r.category === qd.key);
           return (
             <Panel key={qd.key} title={`${qd.label} · ${year}`} className="col-span-1 lg:col-span-6">
-              {data.length ? (
-                <HBarChart data={data} measure={count("Incidents")} label={`${qd.label}, ${year}`} />
-              ) : (
+              {!data.length ? (
                 <Empty state={questions} />
+              ) : qd.kind === "rank" ? (
+                <RankList data={data} label={`${qd.label}, ${year}`} />
+              ) : (
+                <HBarChart data={data} measure={SHARE} label={`${qd.label}, ${year}`} />
               )}
             </Panel>
           );

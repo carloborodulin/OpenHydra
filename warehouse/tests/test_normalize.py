@@ -17,8 +17,7 @@ from cdeclient.models import (
     PropertyResponse,
     ShrResponse,
     SummarizedResponse,
-    UofParticipation,
-    UofQuestionItem,
+    UofSummary,
 )
 from pydantic import TypeAdapter
 
@@ -130,22 +129,24 @@ def test_lesdc_to_frame_record_shape(sample: Callable[[str], Any]) -> None:
 
 
 def test_uof_participation_to_frame(sample: Callable[[str], Any]) -> None:
-    rec = UofParticipation.from_payload(sample("uof_participation_national_2022"))
-    df = normalize.uof_participation_to_frame([rec])
+    summary = UofSummary.from_payload(sample("uof_US_2022"), year=2022)
+    assert summary.participation is not None
+    df = normalize.uof_participation_to_frame([summary.participation])
     assert df.columns == list(normalize.UOF_PARTICIPATION_SCHEMA)
-    assert df.height == 1
-    assert df["year"][0] == 2022
-    assert df["participation_percent"][0] == 75.0
+    assert df.row(0) == (2022, 10447.0, 18514.0, 75.0)
 
 
 def test_uof_questions_to_frame(sample: Callable[[str], Any]) -> None:
-    items = [UofQuestionItem.model_validate(x) for x in sample("uof_questions_A_2022")]
-    df = normalize.uof_questions_to_frame(items, year=2022)
+    summary = UofSummary.from_payload(sample("uof_US_2022"), year=2022)
+    df = normalize.uof_questions_to_frame(summary.question_items(), year=2022)
     assert df.columns == list(normalize.UOF_QUESTIONS_SCHEMA)
-    assert df.height > 0
-    assert {"report", "force", "contact", "means"} <= set(df["category"].unique())
-    # numeric-string values are coerced to floats
+    assert set(df["category"].unique()) == {"report", "force", "contact", "means"}
     assert df["value"].null_count() == 0
+    # Report and contact hold percents; force and means hold FBI ranks.
+    report = df.filter(pl.col("category") == "report")
+    assert report["value"].sum() == pytest.approx(100.6)
+    force = df.filter(pl.col("category") == "force")
+    assert sorted(force["value"]) == [1.0, 2.0, 3.0, 3.0, 5.0]
 
 
 def test_nibrs_estimation_to_frame(sample: Callable[[str], Any]) -> None:

@@ -37,6 +37,7 @@ from .errors import (
     CdeUpstreamError,
 )
 from .models import (
+    UOF_QUESTION_GROUPS,
     Agency,
     ArrestTotalsResponse,
     CdeProperties,
@@ -51,6 +52,7 @@ from .models import (
     SummarizedResponse,
     UofParticipation,
     UofQuestionItem,
+    UofSummary,
 )
 from .policy import BULK, INTERACTIVE, RetryPolicy, redact
 
@@ -101,8 +103,10 @@ __all__ = [
     "Offenses",
     "Settings",
     "SummarizedResponse",
+    "UOF_QUESTION_GROUPS",
     "UofParticipation",
     "UofQuestionItem",
+    "UofSummary",
 ]
 
 __version__ = "0.1.0"

@@ -40,8 +40,7 @@ from .models import (
     PropertyResponse,
     ShrResponse,
     SummarizedResponse,
-    UofParticipation,
-    UofQuestionItem,
+    UofSummary,
 )
 from .policy import RetryPolicy, install_log_redaction
 
@@ -417,25 +416,14 @@ class CdeClient:
         )
         return NibrsResponse.model_validate(data)
 
-    # -- Use of Force (national; participation + report questions) ----------
+    # -- Use of Force (participation + question groups) --------------------
+    # The FBI removed /participation/national/uof/... and /uof/questions/...
+    # in November 2026. /uof gives both parts in one response.
     @_parses
-    def uof_participation_national(
-        self, year: str | int, quarter: str | int = 4
-    ) -> UofParticipation:
-        data = self._get_json(
-            "participation/national/uof/nationalByYear",
-            {"year": str(year), "quarter": str(quarter)},
-        )
-        return UofParticipation.from_payload(data)
-
-    @_parses
-    def uof_questions(
-        self, year: str | int, grp: str = "A", quarter: str | int = 4
-    ) -> list[UofQuestionItem]:
-        data = self._get_json(f"uof/questions/{grp}/{year}/{quarter}", {})
-        if not isinstance(data, list):
-            return []
-        return [UofQuestionItem.model_validate(x) for x in data if isinstance(x, dict)]
+    def uof_summary(self, year: str | int, location: str = "US") -> UofSummary:
+        """One year of the Use-of-Force collection. ``US`` gives the national figures."""
+        data = self._get_json("uof", {"year": str(year), "location": location})
+        return UofSummary.from_payload(data, year=int(year))
 
     # -- NIBRS estimations (modeled counts w/ confidence intervals) --------
     # offense is a numeric nibrs_estimations code; see /nibrs-estimation/lookup/all.

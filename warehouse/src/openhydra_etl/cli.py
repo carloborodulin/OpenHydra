@@ -23,6 +23,7 @@ from .extract import (
     DEFAULT_ARREST_OFFENSES,
     DomainFailed,
     Extractor,
+    uof_years,
 )
 from .snapshot import DOMAIN_FILES, PromoteError, RunLog, promote
 
@@ -197,7 +198,7 @@ def _pull_domain(
     elif dom == "lesdc":
         ex.pull_lesdc()  # national-only, year-keyed
     elif dom == "uof":
-        ex.pull_uof()  # national-only, year-keyed
+        ex.pull_uof(uof_years(from_, to))  # national-only, year-keyed
     elif dom == "nibrs-estimation":
         _, failed = ex.pull_nibrs_estimation()
         return failed > 0

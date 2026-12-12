@@ -14,14 +14,13 @@ from cdeclient import CdeNotFound, CdeUpstreamError
 from cdeclient.models import (
     HateCrimeResponse,
     SummarizedResponse,
-    UofParticipation,
-    UofQuestionItem,
+    UofSummary,
 )
 from typer.testing import CliRunner
 
 from openhydra_etl import snapshot
 from openhydra_etl.cli import app
-from openhydra_etl.extract import DomainFailed, Extractor
+from openhydra_etl.extract import DomainFailed, Extractor, uof_years
 from openhydra_etl.snapshot import FILES, PromoteError, RunLog, promote
 
 
@@ -54,13 +53,9 @@ class FakeClient:
         self._maybe_fail(f"hate:{st}")
         return HateCrimeResponse.model_validate(self.sample("hate_crime_national_totals"))
 
-    def uof_participation_national(self, yr: str) -> UofParticipation:
-        self._maybe_fail(f"uofp:{yr}")
-        return UofParticipation.from_payload(self.sample("uof_participation_national_2022"))
-
-    def uof_questions(self, yr: str) -> list[UofQuestionItem]:
-        self._maybe_fail(f"uofq:{yr}")
-        return []
+    def uof_summary(self, yr: str) -> UofSummary:
+        self._maybe_fail(f"uof:{yr}")
+        return UofSummary.from_payload(self.sample("uof_US_2022"), year=int(yr))
 
 
 def _run(tmp: Path, states: list[str]) -> RunLog:
@@ -98,12 +93,41 @@ def test_resume_reuses_parts(tmp_path: Path, sample: Any) -> None:
 
 
 def test_uof_404_writes_neither_file(tmp_path: Path, sample: Any) -> None:
-    fake = FakeClient(sample, fail={"uofp:2022": CdeNotFound(404, "participation")})
+    fake = FakeClient(sample, fail={"uof:2022": CdeNotFound(404, "uof")})
     ex = Extractor(fake, tmp_path)  # type: ignore[arg-type]
     with pytest.raises(DomainFailed, match="CdeNotFound"):
         ex.pull_uof(["2021", "2022"])
     assert not (tmp_path / "uof_participation.parquet").exists()
     assert not (tmp_path / "uof_questions.parquet").exists()
+
+
+def test_uof_makes_one_request_for_each_year(tmp_path: Path, sample: Any) -> None:
+    fake = FakeClient(sample)
+    ex = Extractor(fake, tmp_path)  # type: ignore[arg-type]
+    part, questions = ex.pull_uof(["2021", "2022"])
+    # One /uof response holds the participation and the question groups.
+    assert fake.calls == Counter({"uof:2021": 1, "uof:2022": 1})
+    assert ex.requests == 2
+    assert part["year"].to_list() == [2021, 2022]
+    assert set(questions["category"]) == {"report", "contact", "force", "means"}
+
+
+def test_uof_resume_fetches_only_the_missing_part(tmp_path: Path, sample: Any) -> None:
+    ex = Extractor(FakeClient(sample), tmp_path)  # type: ignore[arg-type]
+    ex.pull_uof(["2022"])
+    (tmp_path / "_parts" / "uof" / "questions_2022.parquet").unlink()
+    again = FakeClient(sample)
+    ex2 = Extractor(again, tmp_path)  # type: ignore[arg-type]
+    ex2.pull_uof(["2022"])
+    assert again.calls == Counter({"uof:2022": 1})
+    assert ex2.requests == 1
+
+
+def test_uof_years_follow_the_window() -> None:
+    years = ["2019", "2020", "2021", "2022", "2023", "2024", "2025"]
+    assert uof_years("01-2015", "12-2025") == years
+    assert uof_years("01-2024", "12-2025") == ["2024", "2025"]
+    assert uof_years("01-2015", "12-2018") == []
 
 
 def test_pacing_spaces_requests(tmp_path: Path, sample: Any) -> None:

@@ -1,0 +1,111 @@
+{
+  "questions": {
+    "Subject - Force Applied": {
+      "rank": {
+        "data": {
+          "Other": 5,
+          "Canine": 3,
+          "Firearm": 1,
+          "Hands-fists-feet": 2,
+          "Electronic control weapon (Taser®)": 3
+        },
+        "displayAs": "table"
+      },
+      "counts": null,
+      "percent": null
+    },
+    "Incident - Reason(s) for Report": {
+      "rank": null,
+      "counts": null,
+      "percent": {
+        "data": {
+          "Death of a person due to law enforcement use of force": 31,
+          "Serious bodily injury of a person due to law enforcement use of force": 55.5,
+          "Discharge of a firearm by law enforcement at or in the direction of a person that did not otherwise result in death or serious bodily injury": 14.1
+        },
+        "displayAs": "v-bar"
+      }
+    },
+    "Incident - Reason for Initial Contact": {
+      "rank": null,
+      "counts": null,
+      "percent": {
+        "data": {
+          "Other": 8.2,
+          "Traffic stop": 12.1,
+          "Warrant service": 8,
+          "Follow up investigation": 2.8,
+          "Service of a court order": 0.5,
+          "Routine patrol other than traffic stop": 5.1,
+          "Unknown and is unlikely to ever be known": 2,
+          "Response to unlawful or suspicious activity": 54.9,
+          "Medical, mental health, or welfare assistance": 6.1
+        },
+        "displayAs": "v-bar"
+      }
+    },
+    "Subject - Method of Subject Resistance": {
+      "rank": {
+        "data": {
+          "Resisted being handcuffed or arrested": 5,
+          "Attempted to escape or flee from custody": 2,
+          "Displaying a weapon at an officer or another": 3,
+          "Using a firearm against an officer or another": 4,
+          "Failing to comply to verbal commands or other types of passive resistance": 1
+        },
+        "displayAs": "table"
+      },
+      "counts": null,
+      "percent": null
+    }
+  },
+  "participation": {
+    "par_agencies": 10447,
+    "total_agencies": 18514,
+    "percent_agencies": 75
+  },
+  "reports_submission": {
+    "Agencies with No Response": {
+      "01-2022": 2481,
+      "02-2022": 2555,
+      "03-2022": 2670,
+      "04-2022": 2695,
+      "05-2022": 2676,
+      "06-2022": 2733,
+      "07-2022": 2907,
+      "08-2022": 2988,
+      "09-2022": 3066,
+      "10-2022": 3920,
+      "11-2022": 4259,
+      "12-2022": 4448
+    },
+    "Agencies Reporting a Zero Report": {
+      "01-2022": 8988,
+      "02-2022": 9004,
+      "03-2022": 8963,
+      "04-2022": 8996,
+      "05-2022": 9021,
+      "06-2022": 8993,
+      "07-2022": 8869,
+      "08-2022": 8890,
+      "09-2022": 8896,
+      "10-2022": 8852,
+      "11-2022": 8614,
+      "12-2022": 8470
+    },
+    "Agencies Reporting at least One Incident": {
+      "01-2022": 133,
+      "02-2022": 123,
+      "03-2022": 147,
+      "04-2022": 113,
+      "05-2022": 126,
+      "06-2022": 123,
+      "07-2022": 142,
+      "08-2022": 138,
+      "09-2022": 136,
+      "10-2022": 120,
+      "11-2022": 117,
+      "12-2022": 130
+    }
+  }
+}

@@ -12,11 +12,11 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Callable
-from functools import partial
+from functools import cache, partial
 from pathlib import Path
 
 import polars as pl
-from cdeclient import CdeClient, CdeError
+from cdeclient import CdeClient, CdeError, UofSummary
 from cdeclient.constants import (
     ARREST_OFFENSE_CODES,
     ARREST_OFFENSES,
@@ -40,12 +40,18 @@ ALL_ARREST_OFFENSES: list[str] = list(ARREST_OFFENSES)
 DEFAULT_ARREST_OFFENSES: list[str] = ["all", *ARREST_OFFENSE_CODES]
 # LESDC has data for these years only (national, year-keyed).
 LESDC_YEARS: list[str] = ["2022", "2023"]
-# Use-of-Force collection years (national, year-keyed).
-UOF_YEARS: list[str] = ["2019", "2020", "2021", "2022", "2023"]
+# The first year of the Use-of-Force collection. /uof answers 400 for earlier years.
+UOF_FIRST_YEAR = 2019
 # NIBRS estimations latest data year (lookup reports 2021 + 2022).
 NIBRS_ESTIMATION_YEAR: str = "2022"
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def uof_years(from_: str, to: str) -> list[str]:
+    """The Use-of-Force years of a pull window, from 2019 to the end of the window."""
+    first = max(UOF_FIRST_YEAR, int(year_of(to_month(from_))))
+    return [str(y) for y in range(first, int(year_of(to_month(to))) + 1)]
 
 
 def year_windows(from_: str, to: str) -> list[tuple[int, str, str]]:
@@ -117,16 +123,22 @@ class Extractor:
         produce: Callable[[], pl.DataFrame],
         *,
         tolerant: bool = False,
+        upstream: bool = True,
     ) -> pl.DataFrame | None:
-        """Return the frame of one request, from its part file or from upstream."""
+        """Return the frame of one request, from its part file or from upstream.
+
+        ``upstream=False`` marks a part that reuses a response that the run
+        already has, so it gets no pace and no request count.
+        """
         path = self.out_dir / "_parts" / domain / f"{_UNSAFE.sub('_', key)}.parquet"
         if path.is_file():
             frame = pl.read_parquet(path)
             if self.run:
                 self.run.record(domain, key, "ok" if frame.height else "empty")
             return frame
-        self._pace()
-        self.requests += 1
+        if upstream:
+            self._pace()
+            self.requests += 1
         try:
             frame = produce()
         except CdeError as exc:
@@ -160,11 +172,14 @@ class Extractor:
         resp = self.client.lesdc(chart_type, year)
         return normalize.lesdc_to_frame(resp, year=int(year), chart_type=chart_type)
 
-    def _uof_participation(self, year: str) -> pl.DataFrame:
-        return normalize.uof_participation_to_frame([self.client.uof_participation_national(year)])
+    @staticmethod
+    def _uof_participation(summary: Callable[[], UofSummary]) -> pl.DataFrame:
+        p = summary().participation
+        return normalize.uof_participation_to_frame([p] if p is not None else [])
 
-    def _uof_questions(self, year: str) -> pl.DataFrame:
-        return normalize.uof_questions_to_frame(self.client.uof_questions(year), year=int(year))
+    @staticmethod
+    def _uof_questions(summary: Callable[[], UofSummary], year: str) -> pl.DataFrame:
+        return normalize.uof_questions_to_frame(summary().question_items(), year=int(year))
 
     # -- domains ---------------------------------------------------------------
     def pull_summarized(
@@ -406,19 +421,27 @@ class Extractor:
         path = self._write("nibrs_estimation", frames, normalize.NIBRS_ESTIMATION_SCHEMA)
         return pl.read_parquet(path), failed
 
-    def pull_uof(self, years: list[str] | None = None) -> tuple[pl.DataFrame, pl.DataFrame]:
-        """Use of Force (national, year-keyed): participation and questions.
+    def pull_uof(self, years: list[str]) -> tuple[pl.DataFrame, pl.DataFrame]:
+        """Use of Force (national, year-keyed): participation and question groups.
 
-        Both files are written only after every request of both succeeds. A 404
-        on the participation route is an upstream contract change (seen at the
-        2026-11-22 audit); the domain then fails and the release keeps its data.
+        One /uof request for each year gives both files. Both files are written
+        only after every year succeeds. A failed request, or a question group
+        that changes its kind of value, fails the domain, and the release keeps
+        its UoF data.
         """
-        years = years or UOF_YEARS
         part_frames: list[pl.DataFrame] = []
         q_frames: list[pl.DataFrame] = []
         for yr in years:
-            p = self._part("uof", f"participation:{yr}", partial(self._uof_participation, yr))
-            q = self._part("uof", f"questions:{yr}", partial(self._uof_questions, yr))
+            summary = cache(partial(self.client.uof_summary, yr))
+            p = self._part("uof", f"participation:{yr}", partial(self._uof_participation, summary))
+            # The participation response also holds the question groups.
+            fetched = summary.cache_info().currsize > 0
+            q = self._part(
+                "uof",
+                f"questions:{yr}",
+                partial(self._uof_questions, summary, yr),
+                upstream=not fetched,
+            )
             assert p is not None and q is not None
             part_frames.append(p)
             q_frames.append(q)

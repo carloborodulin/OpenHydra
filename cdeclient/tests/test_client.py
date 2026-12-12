@@ -16,8 +16,10 @@ from cdeclient.constants import (
     arrest_code,
     arrest_components,
 )
+from cdeclient.errors import CdeDecodeError
 
 BASE = "https://api.test/crime/fbi/cde"
+UOF_CATEGORIES = ("report", "contact", "force", "means")
 
 
 def _client() -> CdeClient:
@@ -217,29 +219,49 @@ def test_lesdc_extracts_S_and_AS_sections(sample: Callable[[str], Any]) -> None:
 
 
 @respx.mock
-def test_uof_participation_unwraps_record(sample: Callable[[str], Any]) -> None:
-    route = respx.get(f"{BASE}/participation/national/uof/nationalByYear").mock(
-        return_value=Response(200, json=sample("uof_participation_national_2022"))
-    )
+def test_uof_summary_reads_national_participation_and_groups(
+    sample: Callable[[str], Any],
+) -> None:
+    route = respx.get(f"{BASE}/uof").mock(return_value=Response(200, json=sample("uof_US_2022")))
     with _client() as c:
-        r = c.uof_participation_national(2022)
+        s = c.uof_summary(2022)
 
-    assert route.called
-    assert r.data_year == 2022
-    assert r.participation_percent == 75
+    params = route.calls.last.request.url.params
+    assert (params["year"], params["location"]) == ("2022", "US")
+    p = s.participation
+    assert p is not None
+    assert (p.data_year, p.participating_agencies, p.total_agencies) == (2022, 10447, 18514)
+    assert p.participation_percent == 75
+    items = s.question_items()
+    per_quest = {q: sum(1 for i in items if i.quest == q) for q in UOF_CATEGORIES}
+    assert per_quest == {"report": 3, "contact": 9, "force": 5, "means": 5}
+    # Force and resistance hold FBI ranks (1 is the most frequent answer).
+    force = {i.item: i.value for i in items if i.quest == "force"}
+    assert force["Firearm"] == 1
 
 
 @respx.mock
-def test_uof_questions_returns_items(sample: Callable[[str], Any]) -> None:
-    route = respx.get(f"{BASE}/uof/questions/A/2022/4").mock(
-        return_value=Response(200, json=sample("uof_questions_A_2022"))
+def test_uof_summary_null_payload_is_empty() -> None:
+    # The API answers null for a location it does not know.
+    respx.get(f"{BASE}/uof").mock(
+        return_value=Response(200, content=b"null", headers={"content-type": "application/json"})
     )
     with _client() as c:
-        items = c.uof_questions(2022)
+        s = c.uof_summary(2022, location="national")
 
-    assert route.called
-    assert len(items) == 36
-    assert {"report", "force", "contact", "means"} <= {i.quest for i in items}
+    assert s.participation is None
+    assert s.question_items() == []
+
+
+@respx.mock
+def test_uof_summary_rejects_a_changed_kind_of_value(sample: Callable[[str], Any]) -> None:
+    # A rank group that comes back with counts must not be stored as ranks.
+    payload = sample("uof_US_2022")
+    group = payload["questions"]["Subject - Force Applied"]
+    group["counts"], group["rank"] = group["rank"], None
+    respx.get(f"{BASE}/uof").mock(return_value=Response(200, json=payload))
+    with _client() as c, pytest.raises(CdeDecodeError):
+        c.uof_summary(2022)
 
 
 @respx.mock

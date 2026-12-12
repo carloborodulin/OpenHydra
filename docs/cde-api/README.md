@@ -34,11 +34,22 @@ The spec went from 39 to 32 paths. The changes that affect OpenHydra:
 - The national UoF participation routes are gone: `/participation/national/uof/{query}`,
   `/participation/national/{collection}/{query}` and
   `/participation/state/{state}/{collection}/{query}`. The live API returns 404 for them.
-  The OpenHydra extract keeps the last good UoF data (see the `fbi contract` workflow).
-- A new route `/uof?year=YYYY&location=<state>` gives the participation of one state
-  (`par_agencies`, `total_agencies`, `percent_agencies`). For an agency ORI it returns `null`.
-  It has no national total.
 - The `/uof/questions/...` and `/uof/reports/...` routes are gone.
+- A new route `/uof?year=YYYY&location=<location>` replaces them. The extract uses
+  `location=US`, which gives the national figures. A state abbreviation gives one state.
+  `location=national` and an agency ORI return `null`.
+- `/uof` answers 400 for a year before 2019. The current year already has partial data.
+- The `participation` block has `par_agencies`, `total_agencies` and `percent_agencies`.
+  `percent_agencies` is the FBI participation figure (the share of sworn officers), not
+  a share of agencies. It has the same values as the former `participation_percent`.
+- The `questions` block has four groups. Each group fills one of `rank`, `counts` and
+  `percent`:
+  - "Incident - Reason(s) for Report" and "Incident - Reason for Initial Contact" give
+    a percent of the reported incidents.
+  - "Subject - Force Applied" and "Subject - Method of Subject Resistance" give only
+    the top 5 FBI ranks (1 is the most frequent answer). The former route gave all ranks.
+- The national figures of 2019 to 2023 differ a little from the former route, because
+  the FBI revised them. For example, 2022 has 10,447 participating agencies, not 10,353.
 - The hate crime routes without `{bias}` are gone from the spec, and the `{bias}` routes
   now require a `type` parameter. The routes without `{bias}` still answer.
 - On the docs page, the endpoint groups are now collapsed, so `docApi-page.raw.txt`
