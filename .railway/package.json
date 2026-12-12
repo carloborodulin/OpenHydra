@@ -4,6 +4,6 @@
   "description": "Railway infrastructure definition for the OpenHydra service. The Railway CLI is installed from its pinned GitHub release (see .github/workflows/railway-plan.yml), not from npm: the npm wrapper depends on a vulnerable tar.",
   "type": "module",
   "devDependencies": {
-    "railway": "3.19.1"
+    "railway": "3.20.3"
   }
 }
