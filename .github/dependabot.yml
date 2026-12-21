@@ -7,6 +7,9 @@ updates:
   - package-ecosystem: uv
     directory: "/"  # one uv workspace, one lock
     schedule: { interval: weekly, day: monday }
+    # Update only uv.lock. The pyproject.toml files give minimum versions,
+    # and a person raises a minimum only when the code needs the new version.
+    versioning-strategy: lockfile-only
     groups:
       python:
         patterns: ["*"]
