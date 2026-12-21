@@ -75,7 +75,13 @@ jobs:
         run: |
           .venv/bin/oh-etl promote data/staging/refresh --merge
           if [ -d data/staging/refresh-property ]; then
+            # Each promote writes a new revisions.md. The second report
+            # compares with the first promote only, so keep both reports.
+            cp deploy/seed/revisions.md "$RUNNER_TEMP/revisions-main.md"
             .venv/bin/oh-etl promote data/staging/refresh-property --merge
+            { cat "$RUNNER_TEMP/revisions-main.md"; echo; cat deploy/seed/revisions.md; } \
+              > "$RUNNER_TEMP/revisions-all.md"
+            mv "$RUNNER_TEMP/revisions-all.md" deploy/seed/revisions.md
           fi
       - name: Build and test the warehouse from the new release
         run: make data
