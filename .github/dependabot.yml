@@ -2,6 +2,8 @@
 # Security updates are separate and arrive when an advisory is published.
 version: 2
 updates:
+  # Dependabot reads the Python version from .python-version. Without that
+  # file it uses its newest Python, and the workspace accepts only 3.12 to 3.14.
   - package-ecosystem: uv
     directory: "/"  # one uv workspace, one lock
     schedule: { interval: weekly, day: monday }
